@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Sign In – AgriFinAI{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="af-card p-4 p-md-5">
+        <h3 class="fw-bold mb-1" data-i18n="nav_login">{{ t('nav_login') }}</h3>
+        <p class="text-muted small mb-4">Access your AgriFinAI farmer, buyer, or administrator dashboard.</p>
+
+        <div id="loginError" class="alert alert-danger d-none py-2 small"></div>
+
+        <form id="loginForm">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email address</label>
+            <input type="email" class="form-control" id="loginEmail" required placeholder="farmer@agrifinai.demo">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" class="form-control" id="loginPassword" required placeholder="Enter password">
+          </div>
+          <button type="submit" class="btn btn-af-primary w-100 py-2" id="loginSubmitBtn">Sign In</button>
+        </form>
+
+        <hr class="my-4">
+        <div class="small fw-semibold text-muted mb-2">Quick Demo Sign-In (Local Demonstration Only)</div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-outline-success btn-sm demo-login-btn" data-email="farmer@agrifinai.demo">Farmer Demo</button>
+          <button type="button" class="btn btn-outline-success btn-sm demo-login-btn" data-email="buyer@agrifinai.demo">Buyer Demo</button>
+          <button type="button" class="btn btn-outline-dark btn-sm demo-login-btn" data-email="admin@agrifinai.demo">Admin Demo</button>
+        </div>
+
+        <p class="text-center small text-muted mt-4 mb-0">
+          New to AgriFinAI? <a href="/register" class="fw-semibold text-success">Create an account</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ns = window.AgriFinAI;
+  const form = document.getElementById("loginForm");
+  const errBox = document.getElementById("loginError");
+
+  async function doLogin(email, password) {
+    errBox.classList.add("d-none");
+    try {
+      const res = await ns.apiFetch("/api/auth/login", {
+        method: "POST",
+        body: { email, password },
+      });
+      const role = res.user.role;
+      const params = new URLSearchParams(window.location.search);
+      const nextUrl = params.get("next");
+      if (nextUrl && nextUrl.startsWith("/")) {
+        window.location.href = nextUrl;
+      } else if (role === "farmer") {
+        window.location.href = "/farmer/dashboard";
+      } else if (role === "buyer") {
+        window.location.href = "/buyer/dashboard";
+      } else {
+        window.location.href = "/admin/dashboard";
+      }
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("d-none");
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    doLogin(
+      document.getElementById("loginEmail").value.trim(),
+      document.getElementById("loginPassword").value
+    );
+  });
+
+  document.querySelectorAll(".demo-login-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const email = btn.getAttribute("data-email");
+      document.getElementById("loginEmail").value = email;
+      document.getElementById("loginPassword").value = "demo123";
+      doLogin(email, "demo123");
+    });
+  });
+});
+</script>
+{% endblock %}

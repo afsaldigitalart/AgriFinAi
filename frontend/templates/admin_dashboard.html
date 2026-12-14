@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – AgriFinAI{% endblock %}
+{% block body_class %}af-practical-mode{% endblock %}
+
+{% block content %}
+<div class="container">
+  <!-- Mobile Admin Header -->
+  <div class="d-flex d-lg-none justify-content-between align-items-center mb-3 af-card p-3">
+    <div>
+      <div class="fw-bold text-success">{{ current_user.full_name }}</div>
+      <div class="small text-muted">Platform Administrator</div>
+    </div>
+    <button type="button" class="btn btn-outline-success btn-sm af-text-size-toggle">
+      <i class="bi bi-type"></i><span data-i18n="btn_large_text">{{ t('btn_large_text') }}</span>
+    </button>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-3">
+      <div class="af-sidebar">
+        <div class="px-2 py-2 d-none d-lg-block">
+          <div class="fw-bold text-success">{{ current_user.full_name }}</div>
+          <div class="small text-muted">Platform Administrator</div>
+          <hr class="my-2">
+        </div>
+        <ul class="nav flex-lg-column">
+          <li class="nav-item"><a class="nav-link active" data-pane="overview" data-i18n="nav_overview"><i class="bi bi-speedometer2 me-2"></i>{{ t('nav_overview') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="users" data-i18n="nav_admin_users"><i class="bi bi-people me-2"></i>{{ t('nav_admin_users') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="products" data-i18n="nav_admin_products"><i class="bi bi-box-seam me-2"></i>{{ t('nav_admin_products') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="enquiries" data-i18n="nav_admin_enquiries"><i class="bi bi-envelope me-2"></i>{{ t('nav_admin_enquiries') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="transport" data-i18n="nav_admin_transport"><i class="bi bi-truck me-2"></i>{{ t('nav_admin_transport') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="reports" data-i18n="nav_admin_reports"><i class="bi bi-flag me-2"></i>{{ t('nav_admin_reports') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="notifications" data-i18n="nav_notifications"><i class="bi bi-bell me-2"></i>{{ t('nav_notifications') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="settings" data-i18n="nav_settings"><i class="bi bi-gear me-2"></i>{{ t('nav_settings') }}</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-9">
+      <!-- Admin Overview -->
+      <div class="dash-pane" id="pane-overview">
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3"><div class="small text-muted">Total Users</div><div class="af-stat-value" id="aUsers">—</div></div></div>
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3"><div class="small text-muted">Farmers / Buyers</div><div class="af-stat-value" id="aRoles">—</div></div></div>
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3"><div class="small text-muted">Active Listings</div><div class="af-stat-value" id="aActiveProds">—</div></div></div>
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3"><div class="small text-muted">Total Enquiries</div><div class="af-stat-value" id="aEnquiries">—</div></div></div>
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3"><div class="small text-muted">Completed Orders</div><div class="af-stat-value" id="aCompleted">—</div></div></div>
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3"><div class="small text-muted">Transport Groups</div><div class="af-stat-value" id="aGroups">—</div></div></div>
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3"><div class="small text-muted">Total Products</div><div class="af-stat-value" id="aTotalProds">—</div></div></div>
+          <div class="col-6 col-md-3"><div class="af-card af-stat-card p-3" style="border-left-color:var(--af-accent);"><div class="small text-muted">Open Reports</div><div class="af-stat-value" id="aReports">—</div></div></div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="af-card p-3 h-100">
+              <h6 class="fw-bold mb-2">Users by Kerala District</h6>
+              <canvas id="aDistrictChart" height="200"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="af-card p-3 h-100">
+              <h6 class="fw-bold mb-2">Products by Category</h6>
+              <canvas id="aCategoryChart" height="200"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users -->
+      <div class="dash-pane d-none" id="pane-users">
+        <div class="af-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Platform Users</h5>
+            <select class="form-select form-select-sm w-auto" id="aUserRoleFilter">
+              <option value="">All Roles</option>
+              <option value="farmer">Farmers</option>
+              <option value="buyer">Buyers</option>
+              <option value="admin">Admins</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>District</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="aUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products -->
+      <div class="dash-pane d-none" id="pane-products">
+        <div class="af-card p-3 p-md-4">
+          <h5 class="fw-bold mb-3">All Product Listings</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Crop</th><th>Farmer</th><th>District</th><th>Price</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="aProductsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enquiries -->
+      <div class="dash-pane d-none" id="pane-enquiries">
+        <div class="af-card p-3 p-md-4">
+          <h5 class="fw-bold mb-3">Platform Enquiries</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Buyer</th><th>Farmer</th><th>Product</th><th>Qty</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody id="aEnquiriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transport Groups -->
+      <div class="dash-pane d-none" id="pane-transport">
+        <div class="af-card p-4">
+          <h5 class="fw-bold mb-3">Shared Transportation Groups</h5>
+          <div id="aGroupsBody" class="row g-3"></div>
+        </div>
+      </div>
+
+      <!-- Reports -->
+      <div class="dash-pane d-none" id="pane-reports">
+        <div class="af-card p-3 p-md-4">
+          <h5 class="fw-bold mb-3">Reported Content</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Product</th><th>Farmer</th><th>Reporter</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="aReportsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {% include "partials/account_panels.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/account_panels.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Register – AgriFinAI{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="af-card p-4 p-md-5">
+        <h3 class="fw-bold mb-1" data-i18n="nav_register">{{ t('nav_register') }}</h3>
+        <p class="text-muted small mb-4">Join AgriFinAI as a Kerala farmer or buyer.</p>
+
+        <div id="regError" class="alert alert-danger d-none py-2 small"></div>
+
+        <form id="registerForm" enctype="multipart/form-data">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">I am registering as *</label>
+              <select class="form-select" id="regRole" name="role" required>
+                <option value="farmer">Farmer</option>
+                <option value="buyer">Buyer</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Full Name *</label>
+              <input type="text" class="form-control" name="full_name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email Address *</label>
+              <input type="email" class="form-control" name="email" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Mobile Number *</label>
+              <input type="text" class="form-control" name="phone" required placeholder="10-digit mobile">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Password (min 6 chars) *</label>
+              <input type="password" class="form-control" name="password" minlength="6" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">District *</label>
+              <select class="form-select" id="regDistrict" name="district" required>
+                {% for d in kerala_districts %}
+                  <option value="{{ d }}">{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">State</label>
+              <input type="text" class="form-control" name="state" value="Kerala" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Town / Location</label>
+              <input type="text" class="form-control" name="location" placeholder="e.g. Aluva, Ernakulam">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Preferred Language</label>
+              <select class="form-select" name="language">
+                <option value="en">English</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+              </select>
+            </div>
+
+            <div class="col-12" id="farmerFields">
+              <div class="border rounded-3 p-3 bg-light">
+                <h6 class="fw-bold mb-3 text-success">Farmer Details</h6>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Farm Name *</label>
+                    <input type="text" class="form-control" id="regFarmName" name="farm_name" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Primary Crops</label>
+                    <input type="text" class="form-control" name="primary_crops" placeholder="e.g. Banana, Ginger, Tomato">
+                  </div>
+                  <div class="col-md-8">
+                    <label class="form-label fw-semibold">Farm Area / Address</label>
+                    <input type="text" class="form-control" name="farm_address" placeholder="Village / Panchayat">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Profile Image (optional)</label>
+                    <input type="file" class="form-control" name="profile_image" accept="image/png,image/jpeg,image/webp">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Latitude (optional)</label>
+                    <input type="number" step="0.000001" class="form-control" name="latitude" placeholder="Auto from district if blank">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Longitude (optional)</label>
+                    <input type="number" step="0.000001" class="form-control" name="longitude" placeholder="Auto from district if blank">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 d-none" id="buyerFields">
+              <div class="border rounded-3 p-3 bg-light">
+                <h6 class="fw-bold mb-3 text-success">Buyer Details</h6>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Business / Organization Name *</label>
+                    <input type="text" class="form-control" id="regBusinessName" name="business_name">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Buyer Category *</label>
+                    <select class="form-select" name="buyer_category">
+                      <option value="Retailer">Retailer</option>
+                      <option value="Wholesaler">Wholesaler</option>
+                      <option value="Restaurant">Restaurant / Hotel</option>
+                      <option value="Exporter">Exporter</option>
+                      <option value="Cooperative">Consumer Cooperative</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Delivery Location / Address</label>
+                    <input type="text" class="form-control" name="delivery_address" placeholder="Market / Store address">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 mt-3">
+              <button type="submit" class="btn btn-af-primary btn-lg w-100">Create Account</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ns = window.AgriFinAI;
+  const roleSel = document.getElementById("regRole");
+  const farmerBox = document.getElementById("farmerFields");
+  const buyerBox = document.getElementById("buyerFields");
+  const farmInput = document.getElementById("regFarmName");
+  const bizInput = document.getElementById("regBusinessName");
+  const errBox = document.getElementById("regError");
+
+  function syncRole() {
+    const isFarmer = roleSel.value === "farmer";
+    farmerBox.classList.toggle("d-none", !isFarmer);
+    buyerBox.classList.toggle("d-none", isFarmer);
+    farmInput.required = isFarmer;
+    bizInput.required = !isFarmer;
+  }
+  roleSel.addEventListener("change", syncRole);
+  syncRole();
+
+  document.getElementById("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errBox.classList.add("d-none");
+    const fd = new FormData(e.target);
+    try {
+      const res = await ns.apiFetch("/api/auth/register", { method: "POST", body: fd });
+      ns.showToast("Account created!");
+      window.location.href = res.user.role === "farmer" ? "/farmer/dashboard" : "/buyer/dashboard";
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("d-none");
+    }
+  });
+});
+</script>
+{% endblock %}

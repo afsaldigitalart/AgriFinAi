@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Nearby Farmers – AgriFinAI{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="mb-4">
+    <h2 class="fw-bold mb-1" data-i18n="nav_nearby_farmers">{{ t('nav_nearby_farmers') }}</h2>
+    <p class="text-muted small mb-0">Find Kerala farmers within a selected radius using Haversine distance calculation &amp; OpenStreetMap.</p>
+  </div>
+
+  <div class="af-card p-3 p-md-4 mb-4">
+    <form id="nearbyForm" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Reference District</label>
+        <select class="form-select form-select-sm" id="nfRefDistrict">
+          {% for d in kerala_districts %}
+            <option value="{{ d }}" {% if d == 'Ernakulam' %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Filter by Crop (optional)</label>
+        <input type="text" class="form-control form-control-sm" id="nfCrop" placeholder="e.g. Tomato, Banana">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Search Radius: <span id="nfRadiusLabel">60</span> km</label>
+        <input type="range" class="form-range" id="nfRadius" min="10" max="250" step="10" value="60">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-af-primary btn-sm w-100">Find Farmers</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="af-card p-3">
+        <div id="nearbyMap" class="af-map" style="height:460px;"></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="af-card p-3" style="max-height:495px;overflow-y:auto;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Matching Farmers</h6>
+          <span class="badge text-bg-success" id="nfCount">0</span>
+        </div>
+        <div id="nearbyList" class="d-flex flex-column gap-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ns = window.AgriFinAI;
+  const map = ns.initKeralaMap("nearbyMap", [10.1632, 76.6413], 8);
+  const layer = L.layerGroup().addTo(map);
+  const radiusInput = document.getElementById("nfRadius");
+
+  radiusInput.addEventListener("input", () => {
+    document.getElementById("nfRadiusLabel").textContent = radiusInput.value;
+  });
+
+  async function searchNearby() {
+    const params = new URLSearchParams({
+      ref_district: document.getElementById("nfRefDistrict").value,
+      radius_km: radiusInput.value,
+      crop: document.getElementById("nfCrop").value.trim(),
+    });
+    if (!params.get("crop")) params.delete("crop");
+
+    try {
+      const data = await ns.apiFetch("/api/marketplace/nearby-farmers?" + params.toString());
+      document.getElementById("nfCount").textContent = data.total;
+      const list = document.getElementById("nearbyList");
+      if (!data.farmers.length) {
+        list.innerHTML = `<div class="text-muted small py-3">No farmers found within ${radiusInput.value} km for this criteria. Try increasing the radius.</div>`;
+      } else {
+        list.innerHTML = data.farmers.map((f) => `
+          <div class="border rounded-3 p-3">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-bold">${ns.escapeHtml(f.farm_name)}</div>
+                <div class="small text-muted">${ns.escapeHtml(f.full_name)} &middot; ${ns.escapeHtml(f.district)}</div>
+              </div>
+              <div class="d-flex flex-column align-items-end gap-1">
+                <span class="badge text-bg-light border">${f.distance_km != null ? f.distance_km + " km" : "—"}</span>
+                ${ns.ratingBadge(f.farmer_rating)}
+              </div>
+            </div>
+            <div class="small text-muted mt-1">Primary crops: ${ns.escapeHtml(f.primary_crops || "Mixed produce")}</div>
+            <div class="mt-2 d-flex flex-wrap gap-1">
+              ${f.products.map((p) => `<a href="/products/${p.id}" class="badge text-bg-success text-decoration-none">${ns.escapeHtml(p.name)} ₹${p.price_per_unit}/${ns.escapeHtml(p.unit)}</a>`).join("")}
+            </div>
+          </div>`).join("");
+      }
+
+      ns.renderMapMarkers(map, layer, data.farmers, (f) => `
+        <strong>${ns.escapeHtml(f.farm_name)}</strong><br>
+        ${ns.escapeHtml(f.full_name)} &middot; ${ns.escapeHtml(f.district)}<br>
+        Distance: ${f.distance_km} km<br>
+        Listings: ${f.active_listings}
+      `);
+    } catch (err) {
+      ns.showToast(err.message, "danger");
+    }
+  }
+
+  document.getElementById("nearbyForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    searchNearby();
+  });
+  searchNearby();
+});
+</script>
+{% endblock %}

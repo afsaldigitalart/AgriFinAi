@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}AgriFinAI – Direct Farm Marketplace &amp; Intelligence{% endblock %}
+
+{% block content %}
+<div class="container">
+  <!-- 1. Bold Harvest Hero Banner -->
+  <section class="af-hero-banner p-4 p-lg-5 mb-5">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge bg-dark text-warning rounded-pill px-3 py-2 mb-3 fs-6">
+          Kerala Farm-to-Buyer Platform &middot; EN &amp; മലയാളം
+        </span>
+        <h1 class="display-4 af-display mb-3" data-i18n="hero_title">{{ t('hero_title') }}</h1>
+        <p class="fs-5 mb-4 opacity-90" data-i18n="hero_subtitle">{{ t('hero_subtitle') }}</p>
+        <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3">
+          <a href="/marketplace" class="btn btn-af-primary btn-lg px-4" data-i18n="btn_explore_marketplace">
+            <i class="bi bi-basket2-fill"></i> {{ t('btn_explore_marketplace') }}
+          </a>
+          {% if current_user.is_authenticated %}
+            <a href="/dashboard" class="btn btn-light border-2 border-dark text-dark btn-lg px-4" data-i18n="nav_dashboard">
+              <i class="bi bi-speedometer2"></i> {{ t('nav_dashboard') }}
+            </a>
+          {% else %}
+            <a href="/register" class="btn btn-light border-2 border-dark text-dark btn-lg px-4" data-i18n="btn_join_platform">
+              <i class="bi bi-person-plus-fill"></i> {{ t('btn_join_platform') }}
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="af-hero-snap p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="fw-bold text-uppercase small text-muted">Live Marketplace Snapshot</span>
+            <span class="badge text-bg-success rounded-pill">Live DB</span>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <div class="p-3 rounded-4 bg-light border">
+                <div class="small text-muted fw-semibold">Active Crops</div>
+                <div class="fs-2 fw-black text-success" id="snapListings">—</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-4 bg-light border">
+                <div class="small text-muted fw-semibold">Kerala Districts</div>
+                <div class="fs-2 fw-black text-success">14</div>
+              </div>
+            </div>
+          </div>
+          <div class="p-3 rounded-4 border bg-light">
+            <div class="fw-bold small mb-1"><i class="bi bi-key-fill text-success me-1"></i>Quick Demo Login (Password: <code>demo123</code>)</div>
+            <div class="small text-muted mb-2">
+              Farmer: <code>farmer@agrifinai.demo</code><br>
+              Buyer: <code>buyer@agrifinai.demo</code><br>
+              Admin: <code>admin@agrifinai.demo</code>
+            </div>
+            <a href="/login" class="btn btn-af-primary btn-sm w-100">Go to Sign In &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 6-Icon Accessible Value Strip -->
+  <section class="mb-5">
+    <div class="row g-3 text-center">
+      <div class="col-4 col-md-2 af-trust-item">
+        <div class="af-icon-circle"><i class="bi bi-shop"></i></div>
+        <div class="fw-bold small">Direct Trade</div>
+      </div>
+      <div class="col-4 col-md-2 af-trust-item">
+        <div class="af-icon-circle"><i class="bi bi-cash-coin"></i></div>
+        <div class="fw-bold small">Zero Middlemen</div>
+      </div>
+      <div class="col-4 col-md-2 af-trust-item">
+        <div class="af-icon-circle"><i class="bi bi-graph-up-arrow"></i></div>
+        <div class="fw-bold small">Price Compare</div>
+      </div>
+      <div class="col-4 col-md-2 af-trust-item">
+        <div class="af-icon-circle"><i class="bi bi-truck"></i></div>
+        <div class="fw-bold small">Shared Trips</div>
+      </div>
+      <div class="col-4 col-md-2 af-trust-item">
+        <div class="af-icon-circle"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="fw-bold small">Nearby Map</div>
+      </div>
+      <div class="col-4 col-md-2 af-trust-item">
+        <div class="af-icon-circle"><i class="bi bi-translate"></i></div>
+        <div class="fw-bold small">EN &amp; മലയാളം</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Editorial Brand Ribbon -->
+  <div class="af-ribbon text-center mb-5">
+    DIRECT FROM KERALA FARMS &nbsp;✦&nbsp; COMPARE CROP PRICES &nbsp;✦&nbsp; SHARE TRANSPORT COSTS &nbsp;✦&nbsp; SIMPLE FOR EVERY GENERATION
+  </div>
+
+  <!-- 4. Browse by Crop Category Tiles -->
+  <section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="af-display fs-2 mb-0">Browse by Crop Category</h3>
+      <a href="/marketplace" class="btn btn-outline-success btn-sm">All Categories &rarr;</a>
+    </div>
+    <div class="row g-3">
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="/marketplace?category=Vegetables" class="af-cat-tile af-cat-veg">
+          <div class="fs-2 mb-1"><i class="bi bi-basket2-fill"></i></div>
+          <div>Vegetables</div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="/marketplace?category=Fruits" class="af-cat-tile af-cat-fruit">
+          <div class="fs-2 mb-1"><i class="bi bi-brightness-high-fill"></i></div>
+          <div>Fruits</div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="/marketplace?category=Spices" class="af-cat-tile af-cat-spice">
+          <div class="fs-2 mb-1"><i class="bi bi-fire"></i></div>
+          <div>Spices</div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="/marketplace?category=Grains" class="af-cat-tile af-cat-grain">
+          <div class="fs-2 mb-1"><i class="bi bi-award-fill"></i></div>
+          <div>Grains</div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="/marketplace?category=Plantation" class="af-cat-tile af-cat-plant">
+          <div class="fs-2 mb-1"><i class="bi bi-tree-fill"></i></div>
+          <div>Plantation</div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="/marketplace?category=Roots+%26+Tubers" class="af-cat-tile af-cat-root">
+          <div class="fs-2 mb-1"><i class="bi bi-box-seam-fill"></i></div>
+          <div>Roots &amp; Tubers</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. The Fresh Lineup (Warm Showcase Container + Tinted Cards) -->
+  <section class="af-showcase-box mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <span class="badge bg-dark text-warning rounded-pill px-3 py-1 mb-1">LIVE HARVEST LINEUP</span>
+        <h3 class="af-display fs-2 mb-0">Fresh Kerala Produce</h3>
+      </div>
+      <a href="/marketplace" class="btn btn-af-primary">View Full Marketplace &rarr;</a>
+    </div>
+    <div class="row g-4" id="landingProducts">
+      <div class="col-12 text-center py-4 text-muted">Loading marketplace listings...</div>
+    </div>
+  </section>
+
+  <!-- 6. Our Promise Rounded Band -->
+  <section class="af-promise-band p-4 p-lg-5 text-center">
+    <h3 class="af-display fs-2 mb-4">Built for Farmers, Buyers &amp; Every Age Group</h3>
+    <div class="row g-4">
+      <div class="col-6 col-md-3">
+        <div class="fs-1 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="fw-bold">Clear Large Controls</div>
+        <div class="small opacity-75">Easy-to-read prices, big buttons, and Light/Dark toggle.</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="fs-1 text-success mb-2"><i class="bi bi-truck-front-fill"></i></div>
+        <div class="fw-bold">Shared Trip Savings</div>
+        <div class="small opacity-75">Match routes &amp; split transport cost estimates fairly by load.</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="fs-1 text-success mb-2"><i class="bi bi-cpu-fill"></i></div>
+        <div class="fw-bold">ML Price Guidance</div>
+        <div class="small opacity-75">Compare farm listings with Scikit-learn demo forecasts.</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="fs-1 text-success mb-2"><i class="bi bi-shield-lock-fill"></i></div>
+        <div class="fw-bold">Real MySQL Backend</div>
+        <div class="small opacity-75">Persistent orders, stock locking, and role-safe access.</div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const ns = window.AgriFinAI;
+  try {
+    const data = await ns.apiFetch("/api/marketplace?per_page=4");
+    document.getElementById("snapListings").textContent = data.total;
+    const grid = document.getElementById("landingProducts");
+    if (!data.items.length) {
+      grid.innerHTML = `<div class="col-12 text-muted">No listings yet. Register as a farmer or run the seed script.</div>`;
+      return;
+    }
+    grid.innerHTML = data.items.map((p) => {
+      const tint = ns.cropTint(p.name);
+      return `
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="af-product-card h-100 d-flex flex-column">
+          <div class="af-product-frame" style="background-color:${tint.soft};">
+            <img src="${ns.productImageUrl(p)}" class="af-product-img" alt="${ns.escapeHtml(p.name)}">
+            <span class="af-sticker-badge">Grade ${ns.escapeHtml(p.quality_grade)}</span>
+          </div>
+          <div class="p-3 flex-grow-1 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+              <h5 class="fw-bold mb-0">${ns.escapeHtml(p.name)}</h5>
+              ${ns.statusBadge(p.status)}
+            </div>
+            <div class="small text-muted mb-1">${ns.escapeHtml(p.variety || p.category)} &middot; ${ns.escapeHtml(p.farmer_district || p.pickup_location)}</div>
+            <div class="mb-2">${ns.ratingBadge(p.farmer_rating)}</div>
+            <div class="fw-black fs-4 text-success mb-2">${ns.formatCurrency(p.price_per_unit)} <span class="fs-6 fw-normal text-muted">/ ${ns.escapeHtml(p.unit)}</span></div>
+            <div class="small text-muted mb-3"><i class="bi bi-box-seam me-1"></i>${p.quantity} ${ns.escapeHtml(p.unit)} ready</div>
+            <a href="/products/${p.id}" class="btn btn-af-primary btn-sm mt-auto w-100">View &amp; Enquire &rarr;</a>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  } catch (err) {
+    document.getElementById("landingProducts").innerHTML = `<div class="col-12 text-danger">${ns.escapeHtml(err.message)}</div>`;
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Buyer Dashboard – AgriFinAI{% endblock %}
+{% block body_class %}af-buyer-fancy af-buyer-cursor{% endblock %}
+
+{% block content %}
+<div class="container">
+  <!-- Mobile User Header -->
+  <div class="d-flex d-lg-none justify-content-between align-items-center mb-3 af-card p-3">
+    <div>
+      <div class="fw-bold text-success">{{ current_user.full_name }}</div>
+      <div class="small text-muted">{{ current_user.buyer_profile.business_name if current_user.buyer_profile else 'Buyer' }} &middot; {{ current_user.district }}</div>
+    </div>
+    {% if buyer_cursor_emoji %}
+      <span class="af-cursor-pill" title="Your random harvest cursor for this login">{{ buyer_cursor_emoji }} Buyer</span>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-3">
+      <div class="af-sidebar">
+        <div class="px-2 py-2 d-none d-lg-block">
+          <div class="fw-bold text-success">{{ current_user.full_name }}</div>
+          <div class="small text-muted">{{ current_user.buyer_profile.business_name if current_user.buyer_profile else 'Buyer' }} &middot; {{ current_user.district }}</div>
+          {% if buyer_cursor_emoji %}
+            <div class="mt-2">
+              <span class="af-cursor-pill" title="Fresh random cursor emoji on every login">
+                <span class="fs-6">{{ buyer_cursor_emoji }}</span>
+                <span>Harvest Cursor</span>
+              </span>
+            </div>
+          {% endif %}
+          <hr class="my-2">
+        </div>
+        <ul class="nav flex-lg-column">
+          <li class="nav-item"><a class="nav-link active" data-pane="overview" data-i18n="nav_overview"><i class="bi bi-speedometer2 me-2"></i>{{ t('nav_overview') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="marketplace" data-i18n="nav_marketplace"><i class="bi bi-shop me-2"></i>{{ t('nav_marketplace') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="saved" data-i18n="nav_saved_products"><i class="bi bi-bookmark me-2"></i>{{ t('nav_saved_products') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="compare" data-i18n="nav_price_comparison"><i class="bi bi-bar-chart me-2"></i>{{ t('nav_price_comparison') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="nearby" data-i18n="nav_nearby_farmers"><i class="bi bi-geo-alt me-2"></i>{{ t('nav_nearby_farmers') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="enquiries" data-i18n="nav_my_enquiries"><i class="bi bi-envelope me-2"></i>{{ t('nav_my_enquiries') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="orders" data-i18n="nav_orders"><i class="bi bi-bag-check me-2"></i>{{ t('nav_orders') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="notifications" data-i18n="nav_notifications"><i class="bi bi-bell me-2"></i>{{ t('nav_notifications') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="profile" data-i18n="nav_profile"><i class="bi bi-person me-2"></i>{{ t('nav_profile') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="settings" data-i18n="nav_settings"><i class="bi bi-gear me-2"></i>{{ t('nav_settings') }}</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-9">
+      <!-- Overview -->
+      <div class="dash-pane" id="pane-overview">
+        <div class="af-buyer-hero-strip p-3 p-md-4 mb-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+          <div>
+            <div class="small fw-bold text-uppercase opacity-75">Buyer Harvest Lounge</div>
+            <h4 class="fw-bold mb-1">Welcome back, {{ current_user.full_name }}! {{ buyer_cursor_emoji or '🌿' }}</h4>
+            <p class="small mb-0 opacity-75">Browse fresh farm harvests, compare prices, and rate sellers after your orders.</p>
+          </div>
+          <a href="/marketplace" class="btn btn-af-primary flex-shrink-0">
+            <i class="bi bi-basket2-fill me-1"></i>Explore Marketplace
+          </a>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3">
+              <div class="small text-muted" data-i18n="stat_saved_products">{{ t('stat_saved_products') }}</div>
+              <div class="af-stat-value" id="bStatSaved">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3" style="border-left-color:var(--af-accent);">
+              <div class="small text-muted" data-i18n="stat_pending_enquiries">{{ t('stat_pending_enquiries') }}</div>
+              <div class="af-stat-value" id="bStatPending">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3">
+              <div class="small text-muted" data-i18n="stat_accepted_orders">{{ t('stat_accepted_orders') }}</div>
+              <div class="af-stat-value" id="bStatAccepted">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3">
+              <div class="small text-muted">Completed Orders</div>
+              <div class="af-stat-value" id="bStatCompleted">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="af-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Recommended Produce For You</h5>
+            <a href="/marketplace" class="btn btn-outline-success btn-sm">Full Marketplace</a>
+          </div>
+          <div id="bRecommended" class="row g-3"></div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="af-card p-4 h-100">
+              <h6 class="fw-bold mb-3">Recent Enquiries</h6>
+              <div id="bRecentEnquiries" class="d-flex flex-column gap-2 small"></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="af-card p-4 h-100">
+              <h6 class="fw-bold mb-3">Recent Orders</h6>
+              <div id="bRecentOrders" class="d-flex flex-column gap-2 small"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Marketplace -->
+      <div class="dash-pane d-none" id="pane-marketplace">
+        <div class="af-card p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold mb-0">Browse Direct Farm Listings</h5>
+            <div class="d-flex gap-2">
+              <input type="text" class="form-control form-control-sm" id="bMktQuery" placeholder="Search crop...">
+              <button class="btn btn-af-primary btn-sm" id="bMktSearchBtn">Search</button>
+              <a href="/marketplace" class="btn btn-outline-success btn-sm">Advanced Filters</a>
+            </div>
+          </div>
+          <div id="bMktGrid" class="row g-3"></div>
+        </div>
+      </div>
+
+      <!-- Saved Products -->
+      <div class="dash-pane d-none" id="pane-saved">
+        <div class="af-card p-4">
+          <h5 class="fw-bold mb-3" data-i18n="nav_saved_products">{{ t('nav_saved_products') }}</h5>
+          <div id="bSavedGrid" class="row g-3"></div>
+        </div>
+      </div>
+
+      <!-- Price Comparison -->
+      <div class="dash-pane d-none" id="pane-compare">
+        <div class="af-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" data-i18n="nav_price_comparison">{{ t('nav_price_comparison') }}</h5>
+            <div class="d-flex gap-2">
+              <select class="form-select form-select-sm" id="bCompareCrop"></select>
+              <a href="/price-insights" class="btn btn-outline-success btn-sm">Full Insights</a>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Farmer</th><th>Rating</th><th>District</th><th>Grade</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+              <tbody id="bCompareTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nearby Farmers -->
+      <div class="dash-pane d-none" id="pane-nearby">
+        <div class="af-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" data-i18n="nav_nearby_farmers">{{ t('nav_nearby_farmers') }}</h5>
+            <a href="/nearby-farmers" class="btn btn-outline-success btn-sm">Open Full Radius Explorer</a>
+          </div>
+          <div id="bNearbyMap" class="af-map af-map-sm mb-3"></div>
+          <div id="bNearbyList" class="row g-2 small"></div>
+        </div>
+      </div>
+
+      <!-- My Enquiries -->
+      <div class="dash-pane d-none" id="pane-enquiries">
+        <div class="af-card p-4">
+          <h5 class="fw-bold mb-3" data-i18n="nav_my_enquiries">{{ t('nav_my_enquiries') }}</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Product</th><th>Farmer</th><th>Qty</th><th>Preferred Date</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="bEnquiriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orders -->
+      <div class="dash-pane d-none" id="pane-orders">
+        <div class="af-card p-3 p-md-4">
+          <h5 class="fw-bold mb-3" data-i18n="nav_orders">{{ t('nav_orders') }}</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Order #</th><th>Farmer</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="bOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {% include "partials/account_panels.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/account_panels.js') }}"></script>
+<script src="{{ url_for('static', filename='js/buyer_dashboard.js') }}"></script>
+{% endblock %}

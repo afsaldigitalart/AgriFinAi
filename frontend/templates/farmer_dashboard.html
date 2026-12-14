@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+{% block title %}Farmer Dashboard – AgriFinAI{% endblock %}
+{% block body_class %}af-practical-mode{% endblock %}
+
+{% block content %}
+<div class="container">
+  <!-- Mobile Farmer Header & Easy-Read Toggle -->
+  <div class="d-flex d-lg-none flex-wrap justify-content-between align-items-center gap-2 mb-3 af-card p-3">
+    <div>
+      <div class="fw-bold text-success">{{ current_user.full_name }}</div>
+      <div class="small text-muted">{{ current_user.farmer_profile.farm_name if current_user.farmer_profile else 'Farmer' }} &middot; {{ current_user.district }}</div>
+    </div>
+    <button type="button" class="btn btn-outline-success btn-sm af-text-size-toggle">
+      <i class="bi bi-type"></i><span data-i18n="btn_large_text">{{ t('btn_large_text') }}</span>
+    </button>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-3">
+      <div class="af-sidebar">
+        <div class="px-2 py-2 d-none d-lg-block">
+          <div class="fw-bold text-success">{{ current_user.full_name }}</div>
+          <div class="small text-muted">{{ current_user.farmer_profile.farm_name if current_user.farmer_profile else 'Farmer' }} &middot; {{ current_user.district }}</div>
+          <div class="mt-2">
+            <button type="button" class="btn btn-outline-success btn-sm w-100 af-text-size-toggle">
+              <i class="bi bi-type"></i><span data-i18n="btn_large_text">{{ t('btn_large_text') }}</span>
+            </button>
+          </div>
+          <hr class="my-2">
+        </div>
+        <ul class="nav flex-lg-column">
+          <li class="nav-item"><a class="nav-link active" data-pane="overview" data-i18n="nav_overview"><i class="bi bi-speedometer2 me-2"></i>{{ t('nav_overview') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="products" data-i18n="nav_my_products"><i class="bi bi-basket me-2"></i>{{ t('nav_my_products') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="add-product" data-i18n="nav_add_product"><i class="bi bi-plus-circle me-2"></i>{{ t('nav_add_product') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="orders" data-i18n="nav_orders_enquiries"><i class="bi bi-receipt me-2"></i>{{ t('nav_orders_enquiries') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="insights" data-i18n="nav_price_insights"><i class="bi bi-graph-up me-2"></i>{{ t('nav_price_insights') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="transport" data-i18n="nav_shared_transport"><i class="bi bi-truck me-2"></i>{{ t('nav_shared_transport') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="nearby"><i class="bi bi-geo-alt me-2"></i>Nearby Buyers &amp; Farms</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="notifications" data-i18n="nav_notifications"><i class="bi bi-bell me-2"></i>{{ t('nav_notifications') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="profile" data-i18n="nav_profile"><i class="bi bi-person me-2"></i>{{ t('nav_profile') }}</a></li>
+          <li class="nav-item"><a class="nav-link" data-pane="settings" data-i18n="nav_settings"><i class="bi bi-gear me-2"></i>{{ t('nav_settings') }}</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-9">
+      <!-- Overview -->
+      <div class="dash-pane" id="pane-overview">
+        <!-- Practical Farmer Action Bar & Audio Summary -->
+        <div class="af-practical-banner mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-check text-success me-2"></i>Today&rsquo;s Farm Desk</h5>
+              <div class="small text-muted" id="fTodaySummaryText">Checking your listings, requests, and buyer ratings...</div>
+            </div>
+            <button type="button" class="btn btn-outline-success btn-sm" id="fSpeakSummaryBtn">
+              <i class="bi bi-volume-up-fill me-1"></i><span data-i18n="btn_listen">{{ t('btn_listen') }}</span>
+            </button>
+          </div>
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <button type="button" class="af-quick-action-btn" data-jump-pane="add-product">
+                <i class="bi bi-plus-circle-fill fs-4 text-success"></i>
+                <span>+ Sell New Crop</span>
+              </button>
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="button" class="af-quick-action-btn" data-jump-pane="orders">
+                <i class="bi bi-inbox-fill fs-4 text-warning"></i>
+                <span>Buyer Requests (<span id="fQuickPendingBadge">0</span>)</span>
+              </button>
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="button" class="af-quick-action-btn" data-jump-pane="products">
+                <i class="bi bi-basket-fill fs-4 text-primary"></i>
+                <span>Update Stock / Price</span>
+              </button>
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="button" class="af-quick-action-btn" data-jump-pane="transport">
+                <i class="bi bi-truck fs-4 text-secondary"></i>
+                <span>Shared Transport</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3">
+              <div class="small text-muted" data-i18n="stat_active_listings">{{ t('stat_active_listings') }}</div>
+              <div class="af-stat-value" id="fStatActive">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3">
+              <div class="small text-muted" data-i18n="stat_products_sold">{{ t('stat_products_sold') }}</div>
+              <div class="af-stat-value" id="fStatSold">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3" style="border-left-color:var(--af-accent);">
+              <div class="small text-muted" data-i18n="stat_pending_enquiries">{{ t('stat_pending_enquiries') }}</div>
+              <div class="af-stat-value" id="fStatPending">—</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="af-card af-stat-card p-3" style="border-left-color:#E5B22C;">
+              <div class="small text-muted" data-i18n="stat_seller_rating">{{ t('stat_seller_rating') }}</div>
+              <div class="af-stat-value" id="fStatRating">—</div>
+              <div class="small text-muted" id="fStatRatingCount">No ratings yet</div>
+              <span class="d-none" id="fStatInventory"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-md-6">
+            <div class="af-card p-3 h-100">
+              <h6 class="fw-bold mb-2">Sales Trends (₹)</h6>
+              <canvas id="fSalesChart" height="190"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="af-card p-3 h-100">
+              <h6 class="fw-bold mb-2">Crop Inventory Distribution</h6>
+              <canvas id="fCropDistChart" height="190"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-md-6">
+            <div class="af-card p-3 p-md-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb text-warning me-1"></i>Practical Tips &amp; Alerts</h6>
+              <div id="fRecommendations" class="d-flex flex-column gap-2 small"></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="af-card p-3 p-md-4 h-100">
+              <h6 class="fw-bold mb-3">Recent Buyer Requests</h6>
+              <div id="fRecentActivity" class="d-flex flex-column gap-2 small"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="af-card p-3 p-md-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Recent Buyer Ratings</h6>
+              <div id="fRecentReviews" class="d-flex flex-column gap-2 small"></div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="af-card p-3 p-md-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-question-circle text-success me-2"></i>Simple 4-Step Selling Guide</h6>
+              <ol class="small mb-0 ps-3 d-flex flex-column gap-2">
+                <li><strong>List your crop:</strong> Tap <em>+ Sell New Crop</em>, tap a crop button or use the Mic (<i class="bi bi-mic-fill"></i>), enter quantity and price.</li>
+                <li><strong>Reply to buyers:</strong> Open <em>Buyer Requests</em>. Tap <em>Accept</em> if you have stock, or <em>Reject</em> if not.</li>
+                <li><strong>Contact &amp; handover:</strong> Tap <em>Call Buyer</em> directly from any accepted order to confirm pickup time.</li>
+                <li><strong>Finish order:</strong> Tap <em>Complete</em> when delivered so the buyer can leave you a 5-star rating.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- My Products -->
+      <div class="dash-pane d-none" id="pane-products">
+        <div class="af-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" data-i18n="nav_my_products">{{ t('nav_my_products') }}</h5>
+            <button class="btn btn-af-primary btn-sm" id="btnGoAddProduct">+ Add Product</button>
+          </div>
+          <div id="fProductsList" class="row g-3"></div>
+        </div>
+      </div>
+
+      <!-- Add Product (Guided 3-Step Practical Form) -->
+      <div class="dash-pane d-none" id="pane-add-product">
+        <div class="af-card p-3 p-md-4">
+          <h5 class="fw-bold mb-1" data-i18n="nav_add_product">{{ t('nav_add_product') }}</h5>
+          <p class="small text-muted mb-3">Follow the 3 simple steps below. You can tap a crop button or use the Mic (<i class="bi bi-mic-fill"></i>) to speak.</p>
+
+          <form id="addProductForm" enctype="multipart/form-data" class="d-flex flex-column gap-3">
+            <!-- Step 1 -->
+            <div class="af-step-box">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="af-step-num">1</span>
+                <span class="fw-bold">What crop are you selling?</span>
+              </div>
+              <div class="mb-3">
+                <div class="small text-muted mb-1">Tap a common crop to auto-fill:</div>
+                <div class="d-flex flex-wrap gap-2" id="fCropQuickChips">
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Tomato" data-cat="Vegetables" data-unit="kg">Tomato</button>
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Banana" data-cat="Fruits" data-unit="kg">Banana</button>
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Coconut" data-cat="Plantation" data-unit="piece">Coconut</button>
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Ginger" data-cat="Spices" data-unit="kg">Ginger</button>
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Rice" data-cat="Grains" data-unit="kg">Rice</button>
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Tapioca" data-cat="Roots & Tubers" data-unit="kg">Tapioca</button>
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Cardamom" data-cat="Spices" data-unit="kg">Cardamom</button>
+                  <button type="button" class="btn btn-sm btn-outline-success f-crop-chip" data-crop="Onion" data-cat="Vegetables" data-unit="kg">Onion</button>
+                </div>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Crop Name *</label>
+                  <div class="input-group">
+                    <input type="text" class="form-control" name="name" id="addCropName" required placeholder="e.g. Tomato">
+                    <button type="button" class="btn btn-outline-secondary" id="voiceCropBtn" title="Speak crop name"><i class="bi bi-mic-fill"></i></button>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Category *</label>
+                  <select class="form-select" name="category" id="addCropCategory" required>
+                    <option value="Vegetables">Vegetables</option>
+                    <option value="Fruits">Fruits</option>
+                    <option value="Spices">Spices</option>
+                    <option value="Grains">Grains</option>
+                    <option value="Plantation">Plantation</option>
+                    <option value="Roots & Tubers">Roots &amp; Tubers</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Variety (optional)</label>
+                  <input type="text" class="form-control" name="variety" placeholder="e.g. Nendran, Hybrid">
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="af-step-box">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="af-step-num">2</span>
+                <span class="fw-bold">How much quantity and price?</span>
+              </div>
+              <div class="row g-3">
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Quantity *</label>
+                  <input type="number" step="0.01" min="0.1" class="form-control" name="quantity" id="addCropQty" required>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Unit *</label>
+                  <select class="form-select" name="unit" id="addCropUnit">
+                    <option value="kg">kg</option>
+                    <option value="piece">piece</option>
+                    <option value="quintal">quintal</option>
+                    <option value="bunch">bunch</option>
+                  </select>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Price per Unit (₹) *</label>
+                  <input type="number" step="0.01" min="0.1" class="form-control" name="price_per_unit" id="addCropPrice" required>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Quality Grade *</label>
+                  <select class="form-select" name="quality_grade">
+                    <option value="A">Grade A (Best)</option>
+                    <option value="B">Grade B (Standard)</option>
+                    <option value="C">Grade C (Economy)</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <div class="p-2 px-3 rounded border bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                    <span>Estimated Total Harvest Value: <strong class="text-success fs-6" id="addCropTotalPreview">₹0</strong></span>
+                    <span class="text-muted">Double-check price per unit before publishing.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="af-step-box">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="af-step-num">3</span>
+                <span class="fw-bold">Pickup &amp; Photos (optional)</span>
+              </div>
+              <div class="row g-3">
+                <div class="col-6 col-md-4">
+                  <label class="form-label small fw-semibold">Harvest Date</label>
+                  <input type="date" class="form-control" name="harvest_date">
+                </div>
+                <div class="col-6 col-md-4">
+                  <label class="form-label small fw-semibold">Available From</label>
+                  <input type="date" class="form-control" name="availability_date">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Pickup Location</label>
+                  <div class="input-group">
+                    <input type="text" class="form-control" name="pickup_location" id="addCropLocation" value="{{ current_user.district }}, Kerala">
+                    <button type="button" class="btn btn-outline-secondary" id="voiceLocBtn" title="Speak pickup place"><i class="bi bi-mic-fill"></i></button>
+                  </div>
+                </div>
+                <div class="col-md-8">
+                  <label class="form-label small fw-semibold">Notes / Description</label>
+                  <div class="input-group">
+                    <textarea class="form-control" name="description" id="addCropDesc" rows="2" placeholder="Fresh harvest details, organic practices, packing..."></textarea>
+                    <button type="button" class="btn btn-outline-secondary" id="voiceDescBtn" title="Speak description"><i class="bi bi-mic-fill"></i></button>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Product Photos</label>
+                  <input type="file" class="form-control" name="images" multiple accept="image/png,image/jpeg,image/webp">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <button type="submit" class="btn btn-af-primary btn-lg w-100 w-sm-auto px-4">
+                <i class="bi bi-check2-circle me-1"></i>Publish Product Listing
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Orders & Enquiries -->
+      <div class="dash-pane d-none" id="pane-orders">
+        <div class="af-card p-3 p-md-4 mb-4">
+          <h5 class="fw-bold mb-3">Incoming Purchase Enquiries</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Buyer</th><th>Product</th><th>Qty</th><th>Preferred Date</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="fEnquiriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="af-card p-3 p-md-4">
+          <h5 class="fw-bold mb-3">Orders</h5>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Order #</th><th>Buyer</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th><th>Update Progress</th></tr></thead>
+              <tbody id="fOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Price Insights -->
+      <div class="dash-pane d-none" id="pane-insights">
+        <div class="af-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Market Insights for Your Crops</h5>
+            <a href="/price-insights" class="btn btn-outline-success btn-sm">Open Full Market Explorer</a>
+          </div>
+          <div class="af-disclaimer mb-3" data-i18n="msg_demo_disclaimer">{{ t('msg_demo_disclaimer') }}</div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle af-responsive-table">
+              <thead><tr><th>Crop</th><th>Your Price</th><th>AgriFinAI Avg</th><th>Min–Max</th><th>ML Estimate (Demo)</th></tr></thead>
+              <tbody id="fInsightsBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="af-card p-4">
+          <h6 class="fw-bold mb-2">Listing Activity Over Time</h6>
+          <canvas id="fListingActChart" height="150"></canvas>
+        </div>
+      </div>
+
+      <!-- Shared Transportation -->
+      <div class="dash-pane d-none" id="pane-transport">
+        <div class="af-disclaimer mb-3">
+          <i class="bi bi-info-circle me-1"></i>
+          <span data-i18n="msg_transport_disclaimer">{{ t('msg_transport_disclaimer') }}</span>
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-lg-6">
+            <div class="af-card p-4 h-100">
+              <h5 class="fw-bold mb-3">Create Transportation Request</h5>
+              <form id="transportReqForm" class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Pickup District / Location *</label>
+                  <input type="text" class="form-control form-control-sm" name="pickup_location" value="{{ current_user.district }}" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Destination Market *</label>
+                  <select class="form-select form-select-sm" name="destination" required>
+                    {% for d in kerala_districts %}
+                      <option value="{{ d }} Market" {% if d == 'Ernakulam' %}selected{% endif %}>{{ d }} Market</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Pickup Date *</label>
+                  <input type="date" class="form-control form-control-sm" name="pickup_date" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Crop / Product Type *</label>
+                  <input type="text" class="form-control form-control-sm" name="product_type" required placeholder="e.g. Tomato">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Quantity (kg) *</label>
+                  <input type="number" step="1" min="1" class="form-control form-control-sm" name="quantity" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Vehicle Cap (kg) *</label>
+                  <input type="number" step="1" min="100" class="form-control form-control-sm" name="estimated_vehicle_capacity" value="2000" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Est. Cost (₹) *</label>
+                  <input type="number" step="1" min="0" class="form-control form-control-sm" name="estimated_cost" value="5500" required>
+                </div>
+                <div class="col-12">
+                  <input type="text" class="form-control form-control-sm" name="notes" placeholder="Optional coordination notes">
+                </div>
+                <div class="col-12 mt-2">
+                  <button type="submit" class="btn btn-af-primary btn-sm w-100">Save Transport Request</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="af-card p-4 h-100">
+              <h5 class="fw-bold mb-2">My Open &amp; Grouped Requests</h5>
+              <p class="small text-muted mb-2">Select an open request to find compatible farmers/groups or start a shared group.</p>
+              <div id="fMyTransportReqs" class="d-flex flex-column gap-2" style="max-height:280px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="af-card p-4 mb-4 d-none" id="tMatchesBox">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0 text-success">Compatible Matches for Request #<span id="tMatchReqId"></span></h6>
+            <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('tMatchesBox').classList.add('d-none')">Close</button>
+          </div>
+          <div id="tMatchesContent" class="row g-3"></div>
+        </div>
+
+        <div class="af-card p-4">
+          <h5 class="fw-bold mb-3">Shared Transportation Groups &amp; Cost Allocation</h5>
+          <div id="fTransportGroups" class="row g-3"></div>
+        </div>
+      </div>
+
+      <!-- Nearby Buyers / Market -->
+      <div class="dash-pane d-none" id="pane-nearby">
+        <div class="af-card p-4">
+          <h5 class="fw-bold mb-2">Nearby Farms &amp; Regional Buyer Demand</h5>
+          <p class="small text-muted mb-3">See buyer enquiry concentration by district and nearby farms on the map.</p>
+          <div class="row g-3">
+            <div class="col-md-5">
+              <h6>District Buyer Interest</h6>
+              <div id="fDistrictDemandList" class="list-group list-group-flush small"></div>
+            </div>
+            <div class="col-md-7">
+              <div id="fNearbyMap" class="af-map af-map-sm"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% include "partials/account_panels.html" %}
+    </div>
+  </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal fade" id="editProdModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" id="editProdForm" enctype="multipart/form-data">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Product</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body row g-2">
+        <input type="hidden" id="editProdId">
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Crop Name</label>
+          <input type="text" class="form-control form-control-sm" id="editProdName" name="name" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Quantity</label>
+          <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="editProdQty" name="quantity" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Price per Unit (₹)</label>
+          <input type="number" step="0.01" min="0.1" class="form-control form-control-sm" id="editProdPrice" name="price_per_unit" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Quality Grade</label>
+          <select class="form-select form-select-sm" id="editProdGrade" name="quality_grade">
+            <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Status</label>
+          <select class="form-select form-select-sm" id="editProdStatus" name="status">
+            <option value="available">Available</option>
+            <option value="sold_out">Sold Out</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Add More Images</label>
+          <input type="file" class="form-control form-control-sm" name="images" multiple accept="image/png,image/jpeg,image/webp">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-af-primary btn-sm">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/account_panels.js') }}"></script>
+<script src="{{ url_for('static', filename='js/farmer_dashboard.js') }}"></script>
+{% endblock %}

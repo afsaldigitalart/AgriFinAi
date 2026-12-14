@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Marketplace – AgriFinAI{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+      <h2 class="af-display fs-1 mb-1" data-i18n="nav_marketplace">{{ t('nav_marketplace') }}</h2>
+      <p class="text-muted mb-0">Discover fresh crops directly from registered Kerala farmers.</p>
+    </div>
+    <div class="btn-group" role="group">
+      <button class="btn btn-outline-success active" id="viewGridBtn"><i class="bi bi-grid me-1"></i>Grid View</button>
+      <button class="btn btn-outline-success" id="viewMapBtn"><i class="bi bi-map me-1"></i>Map View</button>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center d-md-none mb-2">
+    <button class="btn btn-outline-success btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#marketFilterCollapse" aria-expanded="false">
+      <i class="bi bi-sliders me-1"></i>Filters &amp; Sort
+    </button>
+    <span class="small text-muted fw-semibold" id="marketTotalLabelMobile"></span>
+  </div>
+
+  <div class="af-card p-3 p-md-4 mb-4 collapse d-md-block" id="marketFilterCollapse">
+    <form id="marketFilterForm" class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label class="form-label small fw-bold mb-1" data-i18n="lbl_crop">{{ t('lbl_crop') }}</label>
+        <div class="input-group input-group-sm">
+          <input type="text" class="form-control form-control-sm" id="fQuery" placeholder="Tomato, Cardamom, Rice..." data-i18n-placeholder="lbl_search">
+          <button type="button" class="btn btn-outline-secondary" id="fVoiceQueryBtn" title="Speak crop name"><i class="bi bi-mic-fill"></i></button>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold mb-1" data-i18n="lbl_category">{{ t('lbl_category') }}</label>
+        <select class="form-select form-select-sm" id="fCategory">
+          <option value="">All Categories</option>
+          <option value="Vegetables">Vegetables</option>
+          <option value="Fruits">Fruits</option>
+          <option value="Spices">Spices</option>
+          <option value="Grains">Grains</option>
+          <option value="Plantation">Plantation</option>
+          <option value="Roots & Tubers">Roots &amp; Tubers</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold mb-1" data-i18n="lbl_district">{{ t('lbl_district') }}</label>
+        <select class="form-select form-select-sm" id="fDistrict">
+          <option value="">All Districts</option>
+          {% for d in kerala_districts %}
+            <option value="{{ d }}">{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <label class="form-label small fw-bold mb-1">Min ₹</label>
+        <input type="number" class="form-control form-control-sm" id="fMinPrice" min="0" step="1">
+      </div>
+      <div class="col-6 col-md-1">
+        <label class="form-label small fw-bold mb-1">Max ₹</label>
+        <input type="number" class="form-control form-control-sm" id="fMaxPrice" min="0" step="1">
+      </div>
+      <div class="col-6 col-md-1">
+        <label class="form-label small fw-bold mb-1">Min Qty</label>
+        <input type="number" class="form-control form-control-sm" id="fMinQty" min="0" step="1">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold mb-1" data-i18n="lbl_quality">{{ t('lbl_quality') }}</label>
+        <select class="form-select form-select-sm" id="fQuality">
+          <option value="">Any Grade</option>
+          <option value="A">Grade A</option>
+          <option value="B">Grade B</option>
+          <option value="C">Grade C</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold mb-1" data-i18n="lbl_availability">{{ t('lbl_availability') }}</label>
+        <select class="form-select form-select-sm" id="fAvailability">
+          <option value="available">Available Only</option>
+          <option value="all">Include Sold Out</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold mb-1">Radius (km)</label>
+        <input type="number" class="form-control form-control-sm" id="fRadius" min="1" placeholder="e.g. 50">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small fw-bold mb-1" data-i18n="lbl_sort_by">{{ t('lbl_sort_by') }}</label>
+        <select class="form-select form-select-sm" id="fSort">
+          <option value="newest">Newest First</option>
+          <option value="rating_desc">Highest Rated Sellers</option>
+          <option value="price_asc">Lowest Price</option>
+          <option value="price_desc">Highest Price</option>
+          <option value="distance">Nearest Distance</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-5 d-flex flex-wrap gap-2 align-items-center">
+        <button type="submit" class="btn btn-af-primary btn-sm px-4 flex-grow-1 flex-sm-grow-0">Apply Filters</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="fResetBtn">Reset</button>
+        <span class="small text-muted ms-auto fw-semibold d-none d-md-inline" id="marketTotalLabel"></span>
+      </div>
+    </form>
+  </div>
+
+  <div id="marketMapWrapper" class="af-card p-3 mb-4 d-none">
+    <div id="marketMap" class="af-map"></div>
+  </div>
+
+  <div id="marketGrid" class="row g-4"></div>
+
+  <nav class="mt-4 d-flex justify-content-center" id="marketPagination"></nav>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ns = window.AgriFinAI;
+  let currentPage = 1;
+  let marketMap = null;
+  let marketMarkers = null;
+  let lastItems = [];
+
+  const gridEl = document.getElementById("marketGrid");
+  const mapWrapper = document.getElementById("marketMapWrapper");
+
+  document.getElementById("viewGridBtn").addEventListener("click", () => {
+    mapWrapper.classList.add("d-none");
+    document.getElementById("viewGridBtn").classList.add("active");
+    document.getElementById("viewMapBtn").classList.remove("active");
+  });
+
+  document.getElementById("viewMapBtn").addEventListener("click", () => {
+    mapWrapper.classList.remove("d-none");
+    document.getElementById("viewMapBtn").classList.add("active");
+    document.getElementById("viewGridBtn").classList.remove("active");
+    if (!marketMap) {
+      marketMap = ns.initKeralaMap("marketMap");
+      marketMarkers = L.layerGroup().addTo(marketMap);
+    }
+    setTimeout(() => {
+      marketMap.invalidateSize();
+      renderMarkers();
+    }, 150);
+  });
+
+  function renderMarkers() {
+    if (!marketMap || !marketMarkers) return;
+    ns.renderMapMarkers(marketMap, marketMarkers, lastItems, (p) => `
+      <strong>${ns.escapeHtml(p.name)}</strong><br>
+      ${ns.formatCurrency(p.price_per_unit)} / ${ns.escapeHtml(p.unit)}<br>
+      ${ns.escapeHtml(p.farmer_name)} (${ns.escapeHtml(p.farmer_district)})<br>
+      <a href="/products/${p.id}">View details</a>
+    `);
+  }
+
+  async function loadMarketplace(page = 1) {
+    currentPage = page;
+    const params = new URLSearchParams({
+      page: String(page),
+      per_page: "12",
+      q: document.getElementById("fQuery").value.trim(),
+      category: document.getElementById("fCategory").value,
+      district: document.getElementById("fDistrict").value,
+      min_price: document.getElementById("fMinPrice").value,
+      max_price: document.getElementById("fMaxPrice").value,
+      min_qty: document.getElementById("fMinQty").value,
+      quality: document.getElementById("fQuality").value,
+      availability: document.getElementById("fAvailability").value,
+      radius_km: document.getElementById("fRadius").value,
+      sort: document.getElementById("fSort").value,
+    });
+    for (const [k, v] of [...params.entries()]) {
+      if (!v) params.delete(k);
+    }
+
+    gridEl.innerHTML = `<div class="col-12 text-center py-5 text-muted">Loading products...</div>`;
+    try {
+      const data = await ns.apiFetch("/api/marketplace?" + params.toString());
+      lastItems = data.items;
+      document.getElementById("marketTotalLabel").textContent = `${data.total} listing(s)`;
+      const mobLbl = document.getElementById("marketTotalLabelMobile");
+      if (mobLbl) mobLbl.textContent = `${data.total} listing(s)`;
+      if (!data.items.length) {
+        gridEl.innerHTML = `<div class="col-12 text-center py-5 text-muted">No matching agricultural listings found.</div>`;
+      } else {
+        gridEl.innerHTML = data.items.map((p) => {
+          const tint = ns.cropTint(p.name);
+          return `
+          <div class="col-12 col-sm-6 col-lg-3">
+            <div class="af-product-card h-100 d-flex flex-column">
+              <div class="af-product-frame" style="background-color:${tint.soft};">
+                <img src="${ns.productImageUrl(p)}" class="af-product-img" alt="${ns.escapeHtml(p.name)}">
+                <span class="af-sticker-badge">Grade ${ns.escapeHtml(p.quality_grade)}</span>
+              </div>
+              <div class="p-3 flex-grow-1 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                  <h5 class="fw-bold mb-0">${ns.escapeHtml(p.name)}</h5>
+                  ${ns.statusBadge(p.status)}
+                </div>
+                <div class="small text-muted mb-1">${ns.escapeHtml(p.variety || p.category)}</div>
+                <div class="fw-bold text-success fs-4 mb-2">${ns.formatCurrency(p.price_per_unit)} <span class="fs-6 fw-normal text-muted">/ ${ns.escapeHtml(p.unit)}</span></div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                  <span class="small text-muted"><i class="bi bi-person me-1"></i>${ns.escapeHtml(p.farmer_name)}</span>
+                  ${ns.ratingBadge(p.farmer_rating)}
+                </div>
+                <div class="small text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>${ns.escapeHtml(p.farmer_district || p.pickup_location)}${p.distance_km != null ? ` (${p.distance_km} km)` : ""}</div>
+                <div class="small text-muted mb-3"><i class="bi bi-box-seam me-1"></i>${p.quantity} ${ns.escapeHtml(p.unit)} available</div>
+                <div class="mt-auto d-flex gap-2">
+                  <a href="/products/${p.id}" class="btn btn-af-primary btn-sm flex-grow-1">Details &amp; Enquire</a>
+                  ${window.AGRIFINAI_USER && window.AGRIFINAI_USER.role === "buyer" ? `
+                    <button class="btn btn-sm ${p.is_saved ? "btn-af-accent" : "btn-outline-secondary"} save-prod-btn" data-id="${p.id}" data-saved="${p.is_saved}" aria-label="Save product">
+                      <i class="bi ${p.is_saved ? "bi-bookmark-fill" : "bi-bookmark"}"></i>
+                    </button>` : ""}
+                </div>
+              </div>
+            </div>
+          </div>`;
+        }).join("");
+      }
+
+      const pagEl = document.getElementById("marketPagination");
+      if (data.pages <= 1) {
+        pagEl.innerHTML = "";
+      } else {
+        let html = `<ul class="pagination pagination-sm">`;
+        for (let i = 1; i <= data.pages; i++) {
+          html += `<li class="page-item ${i === data.page ? "active" : ""}"><button class="page-link" data-page="${i}">${i}</button></li>`;
+        }
+        html += `</ul>`;
+        pagEl.innerHTML = html;
+        pagEl.querySelectorAll("button[data-page]").forEach((b) => {
+          b.addEventListener("click", () => loadMarketplace(Number(b.getAttribute("data-page"))));
+        });
+      }
+
+      document.querySelectorAll(".save-prod-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const pid = btn.getAttribute("data-id");
+          const saved = btn.getAttribute("data-saved") === "true";
+          try {
+            await ns.apiFetch(`/api/products/${pid}/save`, { method: saved ? "DELETE" : "POST" });
+            loadMarketplace(currentPage);
+          } catch (err) {
+            ns.showToast(err.message, "danger");
+          }
+        });
+      });
+
+      if (!mapWrapper.classList.contains("d-none")) renderMarkers();
+    } catch (err) {
+      gridEl.innerHTML = `<div class="col-12 text-danger">${ns.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("marketFilterForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadMarketplace(1);
+  });
+
+  document.getElementById("fResetBtn").addEventListener("click", () => {
+    document.getElementById("marketFilterForm").reset();
+    loadMarketplace(1);
+  });
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("q")) document.getElementById("fQuery").value = urlParams.get("q");
+  if (urlParams.get("district")) document.getElementById("fDistrict").value = urlParams.get("district");
+  if (urlParams.get("category")) document.getElementById("fCategory").value = urlParams.get("category");
+
+  ns.bindVoiceInput(document.getElementById("fVoiceQueryBtn"), document.getElementById("fQuery"));
+  loadMarketplace(1);
+});
+</script>
+{% endblock %}

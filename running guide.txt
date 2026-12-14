@@ -1,0 +1,21 @@
+Run the Application
+
+1. Open PowerShell in the project folder.
+
+2. Allow locally created PowerShell scripts to run:
+
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+3. Activate the virtual environment:
+
+   .\.venv\Scripts\Activate.ps1
+
+4. Fill database with random data:
+
+   python database\seed.py
+
+5. Start the backend server:
+
+   python backend\run.py
+
+6. Then finally open this link on a browser: http://127.0.0.1:5000

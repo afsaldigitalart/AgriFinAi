@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}Price Insights &amp; Market Intelligence – AgriFinAI{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1" data-i18n="nav_price_insights">{{ t('nav_price_insights') }}</h2>
+      <p class="text-muted small mb-0">Compare farmer-listed prices, synthetic historical market trends, demand signals, and Scikit-learn ML estimates.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <select class="form-select form-select-sm flex-grow-1 flex-md-grow-0" id="piCrop" style="min-width:140px;"></select>
+      <select class="form-select form-select-sm flex-grow-1 flex-md-grow-0" id="piDistrict" style="min-width:140px;">
+        <option value="">All Districts</option>
+        {% for d in kerala_districts %}
+          <option value="{{ d }}">{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="af-disclaimer mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    <span data-i18n="msg_demo_disclaimer">{{ t('msg_demo_disclaimer') }}</span>
+  </div>
+
+  <!-- 1. AgriFinAI Farmer-Listed Price Comparison -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="af-card af-stat-card p-3">
+        <div class="small text-muted">Minimum Listed</div>
+        <div class="af-stat-value" id="piMin">—</div>
+        <div class="small text-success">AgriFinAI Farmers</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="af-card af-stat-card p-3">
+        <div class="small text-muted">Average Listed</div>
+        <div class="af-stat-value" id="piAvg">—</div>
+        <div class="small text-success">AgriFinAI Farmers</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="af-card af-stat-card p-3">
+        <div class="small text-muted">Maximum Listed</div>
+        <div class="af-stat-value" id="piMax">—</div>
+        <div class="small text-success">AgriFinAI Farmers</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="af-card af-stat-card p-3" style="border-left-color: var(--af-accent);">
+        <div class="small text-muted">Price Spread</div>
+        <div class="af-stat-value" id="piVar">—</div>
+        <div class="small text-muted" id="piVarPct">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="af-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Farmer Price Comparison</h5>
+          <span class="badge text-bg-success">Listed on AgriFinAI</span>
+        </div>
+        <canvas id="piFarmerBarChart" height="220"></canvas>
+        <div class="table-responsive mt-3">
+          <table class="table table-sm align-middle mb-0 af-responsive-table">
+            <thead>
+              <tr><th>Farmer</th><th>Rating</th><th>District</th><th>Grade</th><th class="text-end">Price</th><th class="text-end">Stock</th></tr>
+            </thead>
+            <tbody id="piFarmerTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="af-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Historical Market Trend</h5>
+          <span class="badge text-bg-warning text-dark">Synthetic Historical Data</span>
+        </div>
+        <canvas id="piHistoryLineChart" height="220"></canvas>
+        <div class="mt-4">
+          <h6 class="fw-bold mb-2">District-wise Comparison (Listed vs Synthetic History)</h6>
+          <canvas id="piDistrictChart" height="170"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ML Prediction & Demand Analysis -->
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="af-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="fw-bold mb-0">ML Price Estimate</h5>
+          <span class="badge text-bg-dark">Model Estimate</span>
+        </div>
+        <p class="small text-muted mb-3">Trained dynamically on stored price history using Scikit-learn.</p>
+        <div class="p-3 rounded-3 bg-light mb-3">
+          <div class="small text-muted">Estimated Price (<span id="mlCropLabel">—</span>)</div>
+          <div class="display-6 fw-bold text-success" id="mlEstPrice">—</div>
+          <div class="small text-muted" id="mlModelUsed"></div>
+        </div>
+        <div id="mlMetricsBox" class="small"></div>
+        <div class="small text-muted mt-3" id="mlDisclaimer"></div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="af-card p-4 h-100">
+        <h5 class="fw-bold mb-3">Buyer Demand Insights (Enquiries &amp; Orders)</h5>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <h6 class="small fw-semibold text-muted">Most Enquired Crops</h6>
+            <canvas id="piDemandCropChart" height="210"></canvas>
+          </div>
+          <div class="col-md-6">
+            <h6 class="small fw-semibold text-muted">District Buyer Interest</h6>
+            <canvas id="piDemandDistrictChart" height="210"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ns = window.AgriFinAI;
+  const cropSel = document.getElementById("piCrop");
+  const distSel = document.getElementById("piDistrict");
+  let initialized = false;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialCrop = urlParams.get("crop") || "";
+  if (urlParams.get("district")) distSel.value = urlParams.get("district");
+
+  async function loadMarket(cropOverride) {
+    const params = new URLSearchParams();
+    const cropVal = cropOverride !== undefined ? cropOverride : cropSel.value;
+    if (cropVal) params.set("crop", cropVal);
+    if (distSel.value) params.set("district", distSel.value);
+
+    try {
+      const data = await ns.apiFetch("/api/analytics/market?" + params.toString());
+      if (!initialized) {
+        cropSel.innerHTML = data.available_crops.map((c) => `<option value="${ns.escapeHtml(c)}">${ns.escapeHtml(c)}</option>`).join("");
+        cropSel.value = data.selected_crop;
+        initialized = true;
+      }
+
+      const lp = data.listed_prices;
+      document.getElementById("piMin").textContent = lp.min_price != null ? ns.formatCurrency(lp.min_price) : "—";
+      document.getElementById("piAvg").textContent = lp.avg_price != null ? ns.formatCurrency(lp.avg_price) : "—";
+      document.getElementById("piMax").textContent = lp.max_price != null ? ns.formatCurrency(lp.max_price) : "—";
+      document.getElementById("piVar").textContent = lp.variation != null ? ns.formatCurrency(lp.variation) : "—";
+      document.getElementById("piVarPct").textContent = lp.variation_pct != null ? `${lp.variation_pct}% spread (${lp.count} listings)` : `${lp.count} active listings`;
+
+      const tbody = document.getElementById("piFarmerTable");
+      tbody.innerHTML = lp.listings.length
+        ? lp.listings.map((r) => `
+          <tr>
+            <td data-label="Farmer"><a href="/products/${r.product_id}" class="fw-semibold text-success text-decoration-none">${ns.escapeHtml(r.farmer_name)}</a></td>
+            <td data-label="Rating">${ns.ratingBadge(r.farmer_rating)}</td>
+            <td data-label="District">${ns.escapeHtml(r.district)}</td>
+            <td data-label="Grade">${ns.escapeHtml(r.quality_grade)}</td>
+            <td data-label="Price" class="text-end fw-bold">${ns.formatCurrency(r.price_per_unit)}/${ns.escapeHtml(r.unit)}</td>
+            <td data-label="Stock" class="text-end">${r.quantity} ${ns.escapeHtml(r.unit)}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="6" class="text-muted text-center py-3">No active AgriFinAI listings for this selection.</td></tr>`;
+
+      ns.renderChart("piFarmerBarChart", {
+        type: "bar",
+        data: {
+          labels: lp.listings.map((r) => `${r.farmer_name} (${r.district})`),
+          datasets: [{
+            label: "Listed Price (₹)",
+            data: lp.listings.map((r) => r.price_per_unit),
+            backgroundColor: "#4E9B62",
+            borderRadius: 6,
+          }],
+        },
+        options: { plugins: { legend: { display: false } } },
+      });
+
+      const hist = data.historical_market_data;
+      ns.renderChart("piHistoryLineChart", {
+        type: "line",
+        data: {
+          labels: hist.series.map((s) => s.date.slice(0, 7)),
+          datasets: [{
+            label: "Synthetic Avg Price (₹)",
+            data: hist.series.map((s) => s.avg_price),
+            borderColor: "#174D35",
+            backgroundColor: "rgba(78, 155, 98, 0.14)",
+            fill: true,
+            tension: 0.25,
+          }],
+        },
+      });
+
+      ns.renderChart("piDistrictChart", {
+        type: "bar",
+        data: {
+          labels: hist.district_comparison.map((d) => d.district),
+          datasets: [
+            { label: "Listed Avg (₹)", data: hist.district_comparison.map((d) => d.listed_avg || 0), backgroundColor: "#174D35" },
+            { label: "Historical Avg (₹)", data: hist.district_comparison.map((d) => d.historical_avg || 0), backgroundColor: "#E8B84A" },
+          ],
+        },
+      });
+
+      const ml = data.model_estimate;
+      document.getElementById("mlCropLabel").textContent = `${ml.crop_name} · ${ml.district}`;
+      document.getElementById("mlEstPrice").textContent = ml.estimated_price != null ? `${ns.formatCurrency(ml.estimated_price)} / ${ml.unit || "kg"}` : "N/A";
+      document.getElementById("mlModelUsed").textContent = `Selected model: ${ml.model_used}`;
+      document.getElementById("mlDisclaimer").textContent = ml.disclaimer || "";
+      if (ml.metrics) {
+        document.getElementById("mlMetricsBox").innerHTML = `
+          <div class="border rounded-3 p-2">
+            <div><strong>Random Forest:</strong> MAE ₹${ml.metrics.random_forest.mae} &middot; RMSE ₹${ml.metrics.random_forest.rmse}</div>
+            <div><strong>Linear Regression:</strong> MAE ₹${ml.metrics.linear_regression.mae} &middot; RMSE ₹${ml.metrics.linear_regression.rmse}</div>
+            <div class="text-muted mt-1">Evaluated on ${ml.metrics.test_rows} held-out records (${ml.metrics.training_rows} training rows)</div>
+          </div>`;
+      } else {
+        document.getElementById("mlMetricsBox").innerHTML = "";
+      }
+
+      const dem = data.demand_analysis;
+      ns.renderChart("piDemandCropChart", {
+        type: "bar",
+        data: {
+          labels: dem.popular_crops.map((c) => c.crop),
+          datasets: [{ label: "Enquiries", data: dem.popular_crops.map((c) => c.enquiry_count), backgroundColor: "#174D35" }],
+        },
+        options: { indexAxis: "y", plugins: { legend: { display: false } } },
+      });
+      ns.renderChart("piDemandDistrictChart", {
+        type: "doughnut",
+        data: {
+          labels: dem.district_interest.map((d) => d.district),
+          datasets: [{ data: dem.district_interest.map((d) => d.enquiry_count), backgroundColor: ns.CHART_COLORS }],
+        },
+      });
+    } catch (err) {
+      ns.showToast(err.message, "danger");
+    }
+  }
+
+  cropSel.addEventListener("change", () => loadMarket());
+  distSel.addEventListener("change", () => loadMarket());
+  loadMarket(initialCrop || undefined);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="{{ active_lang }}" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}AgriFinAI – Smart Farming{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("agrifinai_theme");
+        var theme = saved === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        var textSz = localStorage.getItem("agrifinai_large_text");
+        if (textSz === "large") {
+          document.documentElement.setAttribute("data-text-size", "large");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100 {% block body_class %}{% if current_user.is_authenticated and current_user.is_buyer %}af-buyer-fancy af-buyer-cursor{% endif %}{% endblock %}" data-cursor-emoji="{{ buyer_cursor_emoji or '' }}">
+  <!-- Top Announcement Bar -->
+  <div class="af-top-strip text-center px-3">
+    <span class="d-inline-flex align-items-center gap-2 flex-wrap justify-content-center">
+      <span><i class="bi bi-stars text-warning"></i> Kerala Direct Farm Marketplace</span>
+      <span>&bull;</span>
+      <span>Compare Farm Prices</span>
+      <span class="d-none d-sm-inline">&bull;</span>
+      <span class="d-none d-sm-inline">Shared Transport Coordination</span>
+      <span class="d-none d-md-inline">&bull;</span>
+      <span class="d-none d-md-inline">English &amp; മലയാളം</span>
+    </span>
+  </div>
+
+  <!-- Floating Rounded Navbar -->
+  <div class="af-navbar-wrap">
+    <div class="container">
+      <nav class="navbar navbar-expand-lg navbar-agrifin">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+          <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning text-dark" style="width:36px;height:36px;">
+            <i class="bi bi-flower1"></i>
+          </span>
+          <span data-i18n="brand_name">{{ t('brand_name') }}</span>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation">
+          <i class="bi bi-list fs-4"></i>
+        </button>
+
+        <div class="collapse navbar-collapse mt-2 mt-lg-0" id="mainNav">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+            <li class="nav-item">
+              <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/" data-i18n="nav_home">{{ t('nav_home') }}</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.path.startswith('/marketplace') %}active{% endif %}" href="/marketplace" data-i18n="nav_marketplace">{{ t('nav_marketplace') }}</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.path.startswith('/price-insights') %}active{% endif %}" href="/price-insights" data-i18n="nav_price_insights">{{ t('nav_price_insights') }}</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.path.startswith('/nearby-farmers') %}active{% endif %}" href="/nearby-farmers" data-i18n="nav_nearby_farmers">{{ t('nav_nearby_farmers') }}</a>
+            </li>
+            {% if current_user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link {% if 'dashboard' in request.path %}active{% endif %}" href="/dashboard" data-i18n="nav_dashboard">{{ t('nav_dashboard') }}</a>
+            </li>
+            {% endif %}
+          </ul>
+
+          <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-lg-0">
+            <!-- Large Text Mode Toggle for Older / Low-Vision Users -->
+            <button type="button" id="textSizeToggleBtn" class="btn btn-af-theme" aria-label="Toggle large text" aria-pressed="false" title="Larger, easier-to-read text">
+              <i class="bi bi-type"></i><span data-i18n="btn_large_text">{{ t('btn_large_text') }}</span>
+            </button>
+
+            <!-- Clear Dark / Light Mode Toggle for All Age Groups -->
+            <button type="button" id="themeToggleBtn" class="btn btn-af-theme" aria-label="Toggle dark mode" aria-pressed="false">
+              <i class="bi bi-moon-stars-fill"></i><span>Dark</span>
+            </button>
+
+            <!-- Language Switcher -->
+            <div class="btn-group btn-group-sm" role="group" aria-label="Language switcher">
+              <button type="button" class="btn btn-outline-success {% if active_lang == 'en' %}active{% endif %}" data-lang-btn="en">EN</button>
+              <button type="button" class="btn btn-outline-success {% if active_lang == 'ml' %}active{% endif %}" data-lang-btn="ml">മലയാളം</button>
+            </div>
+
+            {% if current_user.is_authenticated %}
+              <a href="/dashboard#notifications" class="btn btn-af-theme position-relative" title="Notifications" aria-label="Notifications">
+                <i class="bi bi-bell-fill"></i>
+                <span id="navNotifCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger af-notif-dot d-none">0</span>
+              </a>
+              <span class="small fw-semibold d-none d-xl-inline">{{ current_user.full_name }}</span>
+              <button id="navLogoutBtn" class="btn btn-sm btn-af-accent" data-i18n="nav_logout">{{ t('nav_logout') }}</button>
+            {% else %}
+              <a href="/login" class="btn btn-sm btn-af-theme" data-i18n="nav_login">{{ t('nav_login') }}</a>
+              <a href="/register" class="btn btn-sm btn-af-primary" data-i18n="nav_register">{{ t('nav_register') }}</a>
+            {% endif %}
+          </div>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <main class="flex-grow-1 py-4">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Modern Rounded Footer -->
+  <footer class="af-footer py-5">
+    <div class="container">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-5">
+          <h4 class="fw-bold mb-2 d-flex align-items-center gap-2">
+            <span class="badge bg-warning text-dark rounded-pill px-2"><i class="bi bi-flower1"></i></span>
+            AgriFinAI – Smart Farming
+          </h4>
+          <p class="small opacity-75 mb-0" data-i18n="msg_demo_disclaimer">{{ t('msg_demo_disclaimer') }}</p>
+        </div>
+        <div class="col-lg-7">
+          <div class="d-flex flex-wrap gap-3 justify-content-lg-end small fw-semibold">
+            <a href="/marketplace" class="text-white text-decoration-none">Marketplace</a>
+            <a href="/price-insights" class="text-white text-decoration-none">Price Insights</a>
+            <a href="/nearby-farmers" class="text-white text-decoration-none">Nearby Farmers</a>
+            <a href="/login" class="text-warning text-decoration-none">Sign In</a>
+            <a href="/register" class="text-warning text-decoration-none">Register</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="afToastContainer" class="toast-container position-fixed bottom-0 end-0 p-2 p-sm-3" style="max-width:100vw;z-index:1090;"></div>
+
+  <script>
+    window.AGRIFINAI_I18N = {{ i18n_dict|tojson }};
+    window.AGRIFINAI_DISTRICTS = {{ kerala_districts|tojson }};
+    window.AGRIFINAI_CURSOR_EMOJI = {{ buyer_cursor_emoji|tojson }};
+    window.AGRIFINAI_USER = {% if current_user.is_authenticated %}{{ {
+      "id": current_user.id,
+      "full_name": current_user.full_name,
+      "role": current_user.role,
+      "district": current_user.district,
+      "language": current_user.language
+    }|tojson }}{% else %}null{% endif %};
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/maps.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
